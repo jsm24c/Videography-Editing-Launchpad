@@ -1,3 +1,12 @@
+/* =====================
+   Palette
+   - Base bg:   deep warm indigo  #1c1730 → #2c2442
+   - Primary:   sunny yellow      #FFD93D
+   - Accent:    creative pink     #FF8FB1
+   - Glow:      golden            #FFB300
+   - Text:      cream             rgba(255, 248, 230, 0.92)
+   ===================== */
+
 * {
   box-sizing: border-box;
 }
@@ -8,7 +17,12 @@ body {
   min-height: 100vh;
   margin: 0;
   padding-top: 48px;
-  background: linear-gradient(135deg, #051414 0%, #0a1f1f 60%, #051414 100%);
+  background:
+    radial-gradient(ellipse at top left, rgba(255, 217, 61, 0.10), transparent 55%),
+    radial-gradient(ellipse at bottom right, rgba(255, 143, 177, 0.10), transparent 55%),
+    linear-gradient(135deg, #1c1730 0%, #2c2442 55%, #1c1730 100%);
+  background-attachment: fixed;
+  color: rgba(255, 248, 230, 0.92);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
@@ -29,23 +43,28 @@ body {
 
 .launchpad-header h1 {
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
-  color: rgba(210, 255, 255, 0.92);
-  letter-spacing: -0.5px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  background: linear-gradient(135deg, #FFD93D 0%, #FFA94D 45%, #FF8FB1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 .launchpad-header p {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: 14px;
-  color: rgba(0, 210, 210, 0.5);
-  font-weight: 400;
+  color: rgba(255, 230, 180, 0.7);
+  font-weight: 500;
+  letter-spacing: 0.2px;
 }
 
 /* Tile grid */
 .icon-row {
   display: flex;
-  gap: 20px;
+  gap: 22px;
   flex-wrap: wrap;
   justify-content: center;
   max-width: 920px;
@@ -57,21 +76,37 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: rgba(0, 200, 200, 0.05);
-  border: 1px solid rgba(0, 200, 200, 0.12);
-  border-radius: 16px;
-  padding: 24px 20px 16px;
-  width: 155px;
+  background: rgba(255, 248, 230, 0.05);
+  border: 1px solid rgba(255, 217, 61, 0.2);
+  border-radius: 18px;
+  padding: 24px 20px 18px;
+  width: 158px;
   transition: background 0.25s ease, border-color 0.25s ease,
               box-shadow 0.25s ease, transform 0.25s ease;
   backdrop-filter: blur(8px);
+  position: relative;
+}
+
+.icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 217, 61, 0.12), rgba(255, 143, 177, 0.05) 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
 }
 
 .icon:hover {
-  background: rgba(0, 200, 200, 0.09);
-  border-color: rgba(0, 212, 255, 0.4);
-  box-shadow: 0 8px 32px rgba(0, 180, 216, 0.18);
+  background: rgba(255, 217, 61, 0.10);
+  border-color: rgba(255, 217, 61, 0.55);
+  box-shadow: 0 10px 36px rgba(255, 184, 0, 0.28), 0 0 0 1px rgba(255, 217, 61, 0.18);
   transform: translateY(-4px);
+}
+
+.icon:hover::before {
+  opacity: 1;
 }
 
 .icon img {
@@ -79,6 +114,8 @@ body {
   height: 80px;
   object-fit: contain;
   transition: transform 0.25s ease;
+  position: relative;
+  z-index: 1;
 }
 
 .icon:hover img {
@@ -88,10 +125,12 @@ body {
 .icon p {
   margin: 12px 0 0;
   font-size: 13px;
-  color: rgba(200, 255, 255, 0.7);
-  font-weight: 500;
+  color: rgba(255, 248, 230, 0.85);
+  font-weight: 600;
   letter-spacing: 0.2px;
   text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
 /* Open Notepad button */
@@ -99,22 +138,22 @@ body {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  padding: 12px 22px;
+  padding: 12px 24px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   font-family: 'Inter', system-ui, sans-serif;
   letter-spacing: 0.3px;
   border: none;
-  background: linear-gradient(135deg, #00b4d8, #0077b6);
-  color: white;
+  background: linear-gradient(135deg, #FFD93D 0%, #FFA94D 55%, #FF8FB1 100%);
+  color: #1a1530;
   cursor: pointer;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 180, 216, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(255, 184, 0, 0.45);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 #openNotepadBtn:hover {
-  box-shadow: 0 6px 28px rgba(0, 180, 216, 0.5);
+  box-shadow: 0 8px 32px rgba(255, 184, 0, 0.6);
   transform: translateY(-1px);
 }
 
@@ -128,10 +167,10 @@ body {
   max-width: 560px;
   max-height: 400px;
   height: 400px;
-  background: #0a1e1e;
-  border: 1px solid rgba(0, 200, 200, 0.12);
-  border-radius: 16px 16px 0 0;
-  box-shadow: 0 -8px 48px rgba(0, 0, 0, 0.6);
+  background: #211a36;
+  border: 1px solid rgba(255, 217, 61, 0.22);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -10px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 217, 61, 0.08);
   transition: bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
@@ -146,76 +185,77 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 16px;
-  background: #071818;
-  border-bottom: 1px solid rgba(0, 200, 200, 0.1);
+  padding: 14px 18px;
+  background: #1a1530;
+  border-bottom: 1px solid rgba(255, 217, 61, 0.15);
   flex-shrink: 0;
 }
 
 .notepad-header h3 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
-  color: rgba(210, 255, 255, 0.9);
+  font-weight: 700;
+  color: rgba(255, 248, 230, 0.95);
 }
 
 .notepad-add {
-  padding: 7px 14px;
+  padding: 8px 16px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   font-family: 'Inter', system-ui, sans-serif;
   border: none;
-  background: linear-gradient(135deg, #00b4d8, #0077b6);
-  color: white;
+  background: linear-gradient(135deg, #FFD93D, #FF8FB1);
+  color: #1a1530;
   cursor: pointer;
-  border-radius: 8px;
-  transition: opacity 0.2s ease;
+  border-radius: 10px;
+  transition: opacity 0.2s ease, transform 0.15s ease;
 }
 
 .notepad-add:hover {
-  opacity: 0.85;
+  opacity: 0.92;
+  transform: translateY(-1px);
 }
 
 .notepad-form {
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(0, 200, 200, 0.1);
-  background: #0a1e1e;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 217, 61, 0.12);
+  background: #211a36;
   flex-shrink: 0;
 }
 
 .notepad-title-input,
 .notepad-content-input {
   width: 100%;
-  padding: 9px 12px;
+  padding: 10px 12px;
   font-size: 14px;
   font-family: 'Inter', system-ui, sans-serif;
-  background: rgba(0, 200, 200, 0.06);
-  border: 1px solid rgba(0, 200, 200, 0.15);
-  border-radius: 8px;
-  color: rgba(210, 255, 255, 0.9);
+  background: rgba(255, 248, 230, 0.06);
+  border: 1px solid rgba(255, 217, 61, 0.2);
+  border-radius: 10px;
+  color: rgba(255, 248, 230, 0.95);
   outline: none;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .notepad-title-input::placeholder,
 .notepad-content-input::placeholder {
-  color: rgba(0, 200, 200, 0.25);
+  color: rgba(255, 217, 61, 0.35);
 }
 
 .notepad-title-input:focus,
 .notepad-content-input:focus {
-  border-color: rgba(0, 210, 210, 0.5);
-  background: rgba(0, 200, 200, 0.09);
+  border-color: rgba(255, 217, 61, 0.6);
+  background: rgba(255, 217, 61, 0.08);
 }
 
 .notepad-title-input {
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 
 .notepad-content-input {
   min-height: 60px;
   resize: vertical;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 
 .notepad-form-actions {
@@ -225,37 +265,40 @@ body {
 
 .notepad-form-actions button,
 .notepad-item-actions button {
-  padding: 7px 14px;
+  padding: 8px 14px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   font-family: 'Inter', system-ui, sans-serif;
   border: none;
-  background: linear-gradient(135deg, #00b4d8, #0077b6);
-  color: white;
+  background: linear-gradient(135deg, #FFD93D, #FF8FB1);
+  color: #1a1530;
   cursor: pointer;
-  border-radius: 8px;
-  transition: opacity 0.2s ease;
+  border-radius: 9px;
+  transition: opacity 0.2s ease, transform 0.15s ease;
 }
 
 .notepad-form-actions button:hover,
 .notepad-item-actions button:hover {
-  opacity: 0.85;
+  opacity: 0.92;
+  transform: translateY(-1px);
 }
 
 .notepad-form-actions button:last-child,
 .notepad-item-actions button:last-child {
-  background: rgba(0, 200, 200, 0.1);
-  color: rgba(210, 255, 255, 0.65);
+  background: rgba(255, 248, 230, 0.08);
+  color: rgba(255, 248, 230, 0.75);
+  transform: none;
 }
 
 .notepad-form-actions button:last-child:hover,
 .notepad-item-actions button:last-child:hover {
-  background: rgba(0, 200, 200, 0.16);
+  background: rgba(255, 248, 230, 0.14);
   opacity: 1;
+  transform: none;
 }
 
 .notepad-error {
-  color: #ff6b6b;
+  color: #ff8197;
   font-size: 13px;
   margin: 0 0 8px;
 }
@@ -265,9 +308,9 @@ body {
   overflow-y: auto;
   list-style: none;
   margin: 0;
-  padding: 8px 16px;
+  padding: 8px 18px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 200, 200, 0.15) transparent;
+  scrollbar-color: rgba(255, 217, 61, 0.3) transparent;
 }
 
 .notepad-list::-webkit-scrollbar {
@@ -279,7 +322,7 @@ body {
 }
 
 .notepad-list::-webkit-scrollbar-thumb {
-  background: rgba(0, 200, 200, 0.15);
+  background: rgba(255, 217, 61, 0.3);
   border-radius: 2px;
 }
 
@@ -288,7 +331,7 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(0, 180, 180, 0.1);
+  border-bottom: 1px solid rgba(255, 217, 61, 0.1);
   gap: 8px;
 }
 
@@ -301,13 +344,13 @@ body {
 
 .notepad-item-body strong {
   font-size: 14px;
-  font-weight: 500;
-  color: rgba(210, 255, 255, 0.85);
+  font-weight: 600;
+  color: rgba(255, 248, 230, 0.92);
 }
 
 .notepad-item-preview {
   font-size: 12px;
-  color: rgba(0, 200, 200, 0.45);
+  color: rgba(255, 217, 61, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -323,7 +366,7 @@ body {
   padding: 16px;
   margin: 0;
   font-size: 14px;
-  color: rgba(0, 200, 200, 0.35);
+  color: rgba(255, 217, 61, 0.45);
   text-align: center;
 }
 
@@ -332,12 +375,12 @@ body {
   bottom: 420px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(220, 53, 69, 0.9);
-  color: white;
+  background: rgba(255, 107, 129, 0.92);
+  color: #1a1530;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   z-index: 1000;
   margin: 0;
   backdrop-filter: blur(8px);
@@ -346,23 +389,23 @@ body {
 .notepad-close,
 #notepad .notepad-close {
   border: none;
-  padding: 11px;
-  background: #071818;
-  color: rgba(0, 210, 210, 0.5);
+  padding: 12px;
+  background: #1a1530;
+  color: rgba(255, 217, 61, 0.65);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   font-family: 'Inter', system-ui, sans-serif;
   cursor: pointer;
-  border-top: 1px solid rgba(0, 200, 200, 0.1);
-  border-radius: 0 0 16px 16px;
+  border-top: 1px solid rgba(255, 217, 61, 0.12);
+  border-radius: 0 0 18px 18px;
   flex-shrink: 0;
   transition: color 0.2s ease, background 0.2s ease;
 }
 
 .notepad-close:hover,
 #notepad .notepad-close:hover {
-  color: rgba(0, 240, 240, 0.9);
-  background: rgba(0, 200, 200, 0.06);
+  color: rgba(255, 217, 61, 1);
+  background: rgba(255, 217, 61, 0.08);
 }
 
 /* =====================
@@ -375,8 +418,8 @@ body {
   left: 0;
   right: 0;
   height: 48px;
-  background: rgba(4, 16, 16, 0.96);
-  border-bottom: 1px solid rgba(0, 200, 200, 0.1);
+  background: rgba(24, 18, 40, 0.94);
+  border-bottom: 1px solid rgba(255, 217, 61, 0.18);
   backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
@@ -387,34 +430,35 @@ body {
 
 .tab-nav-logo {
   font-size: 13px;
-  font-weight: 600;
-  color: rgba(0, 200, 200, 0.55);
-  letter-spacing: 0.3px;
-  margin-right: 12px;
+  font-weight: 700;
+  color: rgba(255, 217, 61, 0.85);
+  letter-spacing: 0.4px;
+  margin-right: 14px;
   user-select: none;
 }
 
 .tab-btn {
   padding: 6px 18px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   font-family: 'Inter', system-ui, sans-serif;
   border: none;
   background: transparent;
-  color: rgba(0, 200, 200, 0.45);
+  color: rgba(255, 248, 230, 0.55);
   cursor: pointer;
   border-radius: 20px;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .tab-btn:hover {
-  color: rgba(0, 240, 240, 0.8);
-  background: rgba(0, 200, 200, 0.08);
+  color: rgba(255, 217, 61, 0.95);
+  background: rgba(255, 217, 61, 0.10);
 }
 
 .tab-btn.active {
-  background: linear-gradient(135deg, #00b4d8, #0077b6);
-  color: white;
+  background: linear-gradient(135deg, #FFD93D, #FF8FB1);
+  color: #1a1530;
+  box-shadow: 0 2px 12px rgba(255, 184, 0, 0.35);
 }
 
 /* =====================
@@ -434,61 +478,127 @@ body {
 /* Left sidebar — ~20% */
 .sb-sidebar {
   width: 20%;
-  min-width: 180px;
-  max-width: 260px;
-  background: #061c1c;
-  border-right: 1px solid rgba(0, 200, 200, 0.1);
+  min-width: 200px;
+  max-width: 280px;
+  background: #1a1530;
+  border-right: 1px solid rgba(255, 217, 61, 0.18);
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
-  gap: 14px;
+  padding: 22px 18px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
 .sb-sidebar-title {
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: rgba(0, 200, 200, 0.45);
+  color: rgba(255, 217, 61, 0.75);
   font-family: 'Inter', system-ui, sans-serif;
   margin: 0;
 }
 
+.sb-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(255, 217, 61, 0.5);
+  margin: 0 0 2px;
+}
+
 .sb-add-btn {
   width: 100%;
-  padding: 10px 16px;
+  padding: 11px 16px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   font-family: 'Inter', system-ui, sans-serif;
   border: none;
-  background: linear-gradient(135deg, #00b4d8, #0077b6);
-  color: white;
+  background: linear-gradient(135deg, #FFD93D 0%, #FFA94D 50%, #FF8FB1 100%);
+  color: #1a1530;
   cursor: pointer;
-  border-radius: 10px;
-  transition: opacity 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 2px 12px rgba(0, 180, 216, 0.3);
+  border-radius: 12px;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  box-shadow: 0 4px 18px rgba(255, 184, 0, 0.4);
 }
 
 .sb-add-btn:hover {
-  opacity: 0.88;
-  box-shadow: 0 4px 18px rgba(0, 180, 216, 0.45);
+  opacity: 0.94;
+  box-shadow: 0 6px 24px rgba(255, 184, 0, 0.55);
+  transform: translateY(-1px);
 }
 
 .sb-clip-count {
   font-size: 13px;
-  color: rgba(0, 200, 200, 0.6);
+  font-weight: 500;
+  color: rgba(255, 217, 61, 0.75);
   font-family: 'Inter', system-ui, sans-serif;
+}
+
+.sb-divider {
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255, 217, 61, 0.25), transparent);
+  margin: 8px 0 2px;
+}
+
+.sb-io-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sb-io-btn {
+  width: 100%;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: rgba(255, 217, 61, 0.10);
+  border: 1px solid rgba(255, 217, 61, 0.32);
+  color: rgba(255, 248, 230, 0.95);
+  cursor: pointer;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.sb-io-btn:hover:not(:disabled) {
+  background: rgba(255, 217, 61, 0.18);
+  border-color: rgba(255, 217, 61, 0.65);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(255, 184, 0, 0.22);
+}
+
+.sb-io-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.sb-io-icon {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  color: #FFD93D;
 }
 
 .sb-hint {
   font-size: 12px;
-  color: rgba(0, 200, 200, 0.3);
+  color: rgba(255, 248, 230, 0.5);
   font-family: 'Inter', system-ui, sans-serif;
   line-height: 1.65;
   margin-top: auto;
-  border-top: 1px solid rgba(0, 200, 200, 0.08);
+  border-top: 1px solid rgba(255, 217, 61, 0.12);
   padding-top: 16px;
+}
+
+.sb-hint em {
+  color: rgba(255, 217, 61, 0.75);
+  font-style: normal;
+  font-weight: 500;
 }
 
 /* Canvas — fills remaining ~80% */
@@ -498,9 +608,12 @@ body {
   overflow: auto;
   cursor: default;
   user-select: none;
-  background-color: #071e1e;
-  background-image: radial-gradient(rgba(0, 210, 210, 0.07) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-color: #211a36;
+  background-image:
+    radial-gradient(rgba(255, 217, 61, 0.12) 1px, transparent 1px),
+    radial-gradient(ellipse 60% 60% at 30% 30%, rgba(255, 217, 61, 0.05), transparent 70%),
+    radial-gradient(ellipse 60% 60% at 75% 80%, rgba(255, 143, 177, 0.05), transparent 70%);
+  background-size: 28px 28px, auto, auto;
 }
 
 /* Nodes */
@@ -508,19 +621,21 @@ body {
   position: absolute;
   width: 180px;
   height: 100px;
-  background: rgba(0, 200, 200, 0.07);
-  border: 1px solid rgba(0, 200, 200, 0.18);
-  border-radius: 10px;
+  background: rgba(255, 248, 230, 0.07);
+  border: 1px solid rgba(255, 217, 61, 0.3);
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: grab;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+  backdrop-filter: blur(4px);
 }
 
 .sb-node:hover {
-  border-color: rgba(0, 220, 220, 0.55);
-  box-shadow: 0 4px 24px rgba(0, 200, 200, 0.15);
+  border-color: rgba(255, 217, 61, 0.75);
+  box-shadow: 0 6px 28px rgba(255, 184, 0, 0.25);
+  transform: translateY(-1px);
 }
 
 .sb-node:active {
@@ -534,7 +649,7 @@ body {
   border: none;
   outline: none;
   resize: none;
-  color: rgba(200, 255, 255, 0.82);
+  color: rgba(255, 248, 230, 0.95);
   font-size: 13px;
   font-family: 'Inter', system-ui, sans-serif;
   line-height: 1.45;
@@ -543,7 +658,7 @@ body {
 }
 
 .sb-node-textarea::placeholder {
-  color: rgba(0, 200, 200, 0.22);
+  color: rgba(255, 217, 61, 0.4);
 }
 
 .sb-node-delete {
@@ -554,7 +669,7 @@ body {
   height: 18px;
   border: none;
   background: transparent;
-  color: rgba(0, 200, 200, 0.28);
+  color: rgba(255, 217, 61, 0.45);
   border-radius: 50%;
   font-size: 13px;
   line-height: 1;
@@ -567,8 +682,8 @@ body {
 }
 
 .sb-node-delete:hover {
-  background: rgba(220, 53, 69, 0.65);
-  color: white;
+  background: rgba(255, 107, 129, 0.75);
+  color: #1a1530;
 }
 
 /* Ports — dots on node edges */
@@ -577,15 +692,15 @@ body {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #071e1e;
-  border: 2px solid rgba(0, 200, 200, 0.6);
+  background: #1a1530;
+  border: 2px solid rgba(255, 217, 61, 0.75);
   z-index: 2;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sb-port:hover {
-  border-color: #00d4d4;
-  box-shadow: 0 0 7px rgba(0, 240, 240, 0.7);
+  border-color: #FFD93D;
+  box-shadow: 0 0 9px rgba(255, 217, 61, 0.85);
 }
 
 .sb-port-in {
@@ -606,31 +721,34 @@ body {
 .sb-edge-label {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: rgba(4, 24, 24, 0.92);
-  border: 1px solid rgba(0, 200, 200, 0.3);
+  background: rgba(26, 21, 48, 0.92);
+  border: 1px solid rgba(255, 217, 61, 0.45);
   border-radius: 20px;
-  padding: 3px 10px;
+  padding: 3px 11px;
   font-size: 11px;
+  font-weight: 600;
   font-family: 'Inter', system-ui, sans-serif;
-  color: rgba(0, 220, 220, 0.85);
+  color: rgba(255, 217, 61, 0.95);
   cursor: pointer;
   white-space: nowrap;
   z-index: 10;
   backdrop-filter: blur(4px);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   pointer-events: all;
 }
 
 .sb-edge-label:hover {
-  border-color: rgba(0, 220, 220, 0.6);
+  border-color: rgba(255, 217, 61, 0.75);
+  box-shadow: 0 2px 10px rgba(255, 184, 0, 0.3);
 }
 
 .sb-edge-input {
   background: transparent;
   border: none;
   outline: none;
-  color: rgba(0, 220, 220, 0.9);
+  color: rgba(255, 217, 61, 0.98);
   font-size: 11px;
+  font-weight: 600;
   font-family: 'Inter', system-ui, sans-serif;
   width: 72px;
   text-align: center;

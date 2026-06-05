@@ -1,10 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(mkdir images *)",
-      "Bash(mv \"font.png\" \"y2mate.png\" \"luts.png\" \"tts.png\" \"how to.png\" images/)",
-      "Bash(git add *)",
-      "Bash(git commit -m ' *)",
+      "Bash(dir \"C:\\\\Users\\\\xmart\\\\Code\\\\Editing Launchpad\" /b /a)",
+      "Bash(git merge *)",
       "Bash(git push *)"
     ]
   }

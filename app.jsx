@@ -81,6 +81,308 @@ function bezierParts(fromNode, toNode) {
   return { d, sx, sy, cx1, cy1, cx2, cy2, tx, ty, midX, midY };
 }
 
+// ---- PNG export/import (flow data embedded in a tEXt chunk) ----
+
+const STORYBOARD_META_KEY = 'storyboard-flow-v1';
+
+const _crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = _crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function insertPngTextChunk(pngBytes, keyword, text) {
+  const dvIn = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+  let insertAt = pngBytes.length - 12;
+  let pos = 8;
+  while (pos < pngBytes.length - 12) {
+    const len = dvIn.getUint32(pos, false);
+    const type = String.fromCharCode(pngBytes[pos+4], pngBytes[pos+5], pngBytes[pos+6], pngBytes[pos+7]);
+    if (type === 'IDAT') { insertAt = pos; break; }
+    pos += 12 + len;
+  }
+  const enc = new TextEncoder();
+  const kw = enc.encode(keyword);
+  const tx = enc.encode(text);
+  const data = new Uint8Array(kw.length + 1 + tx.length);
+  data.set(kw, 0);
+  data[kw.length] = 0;
+  data.set(tx, kw.length + 1);
+  const typeBytes = new Uint8Array([0x74, 0x45, 0x58, 0x74]);
+  const crcInput = new Uint8Array(4 + data.length);
+  crcInput.set(typeBytes, 0);
+  crcInput.set(data, 4);
+  const crcVal = crc32(crcInput);
+  const chunk = new Uint8Array(4 + 4 + data.length + 4);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, data.length, false);
+  chunk.set(typeBytes, 4);
+  chunk.set(data, 8);
+  dv.setUint32(8 + data.length, crcVal, false);
+  const out = new Uint8Array(pngBytes.length + chunk.length);
+  out.set(pngBytes.subarray(0, insertAt), 0);
+  out.set(chunk, insertAt);
+  out.set(pngBytes.subarray(insertAt), insertAt + chunk.length);
+  return out;
+}
+
+function extractPngTextChunk(pngBytes, keyword) {
+  if (pngBytes.length < 16) return null;
+  const dvIn = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+  const dec = new TextDecoder('utf-8');
+  let pos = 8;
+  while (pos < pngBytes.length - 12) {
+    const len = dvIn.getUint32(pos, false);
+    const type = String.fromCharCode(pngBytes[pos+4], pngBytes[pos+5], pngBytes[pos+6], pngBytes[pos+7]);
+    if (type === 'tEXt') {
+      const data = pngBytes.subarray(pos + 8, pos + 8 + len);
+      let nul = 0;
+      while (nul < data.length && data[nul] !== 0) nul++;
+      const key = dec.decode(data.subarray(0, nul));
+      const text = dec.decode(data.subarray(nul + 1));
+      if (key === keyword) return text;
+    }
+    if (type === 'IEND') break;
+    pos += 12 + len;
+  }
+  return null;
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function wrapTextLines(ctx, text, maxWidth, maxLines) {
+  const words = (text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    const truncated = lines.slice(0, maxLines);
+    let last = truncated[maxLines - 1];
+    while (last.length && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+    truncated[maxLines - 1] = last + '…';
+    return truncated;
+  }
+  return lines;
+}
+
+async function exportStoryboardPng({ nodes, edges }) {
+  if (!nodes.length) {
+    alert('Add at least one clip before exporting.');
+    return;
+  }
+  const pad = 70;
+  const minX = Math.min(...nodes.map(n => n.x)) - pad;
+  const minY = Math.min(...nodes.map(n => n.y)) - pad;
+  const maxX = Math.max(...nodes.map(n => n.x + NODE_W)) + pad;
+  const maxY = Math.max(...nodes.map(n => n.y + NODE_H)) + pad;
+  const w = Math.ceil(maxX - minX);
+  const h = Math.ceil(maxY - minY);
+  const scale = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // Warm gradient background
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#1e1830');
+  grad.addColorStop(0.5, '#2c2442');
+  grad.addColorStop(1, '#1e1830');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Warm dot grid
+  ctx.fillStyle = 'rgba(255, 217, 61, 0.09)';
+  const dot = 28;
+  const startX = Math.ceil(minX / dot) * dot - minX;
+  const startY = Math.ceil(minY / dot) * dot - minY;
+  for (let gx = startX; gx < w; gx += dot) {
+    for (let gy = startY; gy < h; gy += dot) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const nodeMap = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  // Edges
+  for (const edge of edges) {
+    const from = nodeMap[edge.fromId];
+    const to = nodeMap[edge.toId];
+    if (!from || !to) continue;
+    const { sx, sy, cx1, cy1, cx2, cy2, tx, ty, midX, midY } = bezierParts(from, to);
+    ctx.strokeStyle = 'rgba(255, 217, 61, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx - minX, sy - minY);
+    ctx.bezierCurveTo(cx1 - minX, cy1 - minY, cx2 - minX, cy2 - minY, tx - minX, ty - minY);
+    ctx.stroke();
+    // arrowhead
+    const ang = Math.atan2(ty - cy2, tx - cx2);
+    const ah = 10;
+    ctx.save();
+    ctx.translate(tx - minX, ty - minY);
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(255, 217, 61, 0.95)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-ah, -ah * 0.55);
+    ctx.lineTo(-ah, ah * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // edge pill label
+    const labelText = edge.label || 'cut';
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    const tw = ctx.measureText(labelText).width;
+    const lw = tw + 18;
+    const lh = 20;
+    const lx = midX - minX - lw / 2;
+    const ly = midY - minY - lh / 2;
+    ctx.fillStyle = 'rgba(26, 21, 48, 0.95)';
+    roundRectPath(ctx, lx, ly, lw, lh, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 217, 61, 0.5)';
+    ctx.lineWidth = 1;
+    roundRectPath(ctx, lx, ly, lw, lh, 10);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 217, 61, 0.95)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labelText, lx + lw / 2, ly + lh / 2 + 0.5);
+    ctx.textAlign = 'start';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // Nodes
+  for (const n of nodes) {
+    const x = n.x - minX;
+    const y = n.y - minY;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = 'rgba(255, 248, 230, 0.07)';
+    roundRectPath(ctx, x, y, NODE_W, NODE_H, 12);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255, 217, 61, 0.4)';
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, x, y, NODE_W, NODE_H, 12);
+    ctx.stroke();
+    // text
+    ctx.fillStyle = 'rgba(255, 248, 230, 0.94)';
+    ctx.font = '500 13px Inter, system-ui, sans-serif';
+    const lines = wrapTextLines(ctx, n.label || 'Untitled clip', NODE_W - 28, 4);
+    lines.forEach((ln, i) => ctx.fillText(ln, x + 14, y + 22 + i * 17));
+    // ports
+    for (const px of [x, x + NODE_W]) {
+      ctx.fillStyle = '#1a1530';
+      ctx.beginPath();
+      ctx.arc(px, y + NODE_H / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 217, 61, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, y + NODE_H / 2, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // signature
+  ctx.fillStyle = 'rgba(255, 217, 61, 0.35)';
+  ctx.font = '500 11px Inter, system-ui, sans-serif';
+  ctx.fillText('Editing Launchpad · Storyboard', 16, h - 16);
+
+  const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+  const arrayBuf = await blob.arrayBuffer();
+  let bytes = new Uint8Array(arrayBuf);
+  const flowJson = encodeURIComponent(JSON.stringify({ v: 1, nodes, edges }));
+  bytes = insertPngTextChunk(bytes, STORYBOARD_META_KEY, flowJson);
+  const outBlob = new Blob([bytes], { type: 'image/png' });
+  const url = URL.createObjectURL(outBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `storyboard-${Date.now()}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importStoryboardPng(file, setNodes, setEdges) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  for (let i = 0; i < 8; i++) {
+    if (bytes[i] !== sig[i]) {
+      alert('That file is not a PNG.');
+      return;
+    }
+  }
+  const text = extractPngTextChunk(bytes, STORYBOARD_META_KEY);
+  if (!text) {
+    alert('This PNG does not contain storyboard data. Only PNGs exported from the Storyboard can be re-imported.');
+    return;
+  }
+  try {
+    const data = JSON.parse(decodeURIComponent(text));
+    if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) throw new Error('Invalid storyboard data');
+    const idMap = {};
+    const newNodes = data.nodes.map(n => {
+      const id = uid();
+      idMap[n.id] = id;
+      return { id, x: Number(n.x) || 0, y: Number(n.y) || 0, label: String(n.label || '') };
+    });
+    const newEdges = data.edges
+      .map(e => ({
+        id: uid(),
+        fromId: idMap[e.fromId],
+        toId: idMap[e.toId],
+        label: String(e.label || 'cut'),
+      }))
+      .filter(e => e.fromId != null && e.toId != null);
+    setNodes(newNodes);
+    setEdges(newEdges);
+  } catch (err) {
+    alert('Failed to read storyboard data: ' + err.message);
+  }
+}
+
 // ---- StoryboardView ----
 
 function StoryboardView() {
@@ -90,6 +392,7 @@ function StoryboardView() {
   const [connecting, setConnecting] = useState(null); // { fromNodeId, mouseX, mouseY }
   const [editingEdgeId, setEditingEdgeId] = useState(null);
   const canvasRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const getCanvasPos = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
@@ -196,10 +499,43 @@ function StoryboardView() {
         {nodes.length > 0 && (
           <span className="sb-clip-count">{nodes.length} clip{nodes.length !== 1 ? 's' : ''}</span>
         )}
+
+        <div className="sb-divider" />
+        <p className="sb-section-label">Save / Reopen</p>
+        <div className="sb-io-group">
+          <button
+            className="sb-io-btn"
+            onClick={() => exportStoryboardPng({ nodes, edges })}
+            disabled={nodes.length === 0}
+            title="Download a PNG of the storyboard (flow data is embedded)"
+          >
+            <span className="sb-io-icon">↓</span> Export PNG
+          </button>
+          <button
+            className="sb-io-btn"
+            onClick={() => fileInputRef.current && fileInputRef.current.click()}
+            title="Upload a previously exported PNG to keep editing"
+          >
+            <span className="sb-io-icon">↑</span> Import PNG
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files && e.target.files[0];
+              if (file) importStoryboardPng(file, setNodes, setEdges);
+              e.target.value = '';
+            }}
+          />
+        </div>
+
         <p className="sb-hint">
           Drag nodes anywhere to rearrange<br />
           Drag ● to connect two nodes<br />
-          Click an arrow to delete it
+          Click an arrow to delete it<br /><br />
+          <em>Exported PNGs carry the flow inside&nbsp;them — reupload to keep editing.</em>
         </p>
       </div>
 
@@ -218,7 +554,7 @@ function StoryboardView() {
         >
           <defs>
             <marker id="sb-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-              <polygon points="0 0, 8 3, 0 6" fill="rgba(0,180,216,0.85)" />
+              <polygon points="0 0, 8 3, 0 6" fill="rgba(255, 217, 61, 0.95)" />
             </marker>
           </defs>
 
@@ -229,7 +565,7 @@ function StoryboardView() {
             const { d } = bezierParts(from, to);
             return (
               <g key={edge.id}>
-                <path d={d} stroke="rgba(0,180,216,0.7)" strokeWidth="2" fill="none" markerEnd="url(#sb-arrow)" />
+                <path d={d} stroke="rgba(255, 217, 61, 0.8)" strokeWidth="2" fill="none" markerEnd="url(#sb-arrow)" />
                 {/* Wide invisible hit area for click-to-delete */}
                 <path
                   d={d}
@@ -246,7 +582,7 @@ function StoryboardView() {
           {tempPath && (
             <path
               d={tempPath}
-              stroke="rgba(0,212,255,0.55)"
+              stroke="rgba(255, 217, 61, 0.7)"
               strokeWidth="2"
               strokeDasharray="6 4"
               fill="none"
