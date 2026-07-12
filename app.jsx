@@ -20,6 +20,65 @@ const CANVAS_H = 1600;
 let _nextId = 1;
 function uid() { return _nextId++; }
 
+// ---- Mascot: Clippy the clapperboard ----
+
+function Mascot() {
+  return (
+    <svg className="mascot" viewBox="0 0 176 156" width="138" height="122" aria-hidden="true">
+      <defs>
+        <clipPath id="mascot-clap">
+          <rect x="36" y="42" width="104" height="21" rx="7" />
+        </clipPath>
+      </defs>
+
+      {/* sparkles */}
+      <path d="M18 38 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4 Z" fill="#e9a820" />
+      <path d="M160 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ee6352" />
+      <circle cx="152" cy="70" r="3" fill="#e0619e" />
+      <circle cx="26" cy="72" r="2.5" fill="#0e7c6b" />
+
+      {/* waving arm (behind body) */}
+      <g className="mascot-arm">
+        <path d="M136 82 Q 156 66 154 46" stroke="#2e2440" strokeWidth="5" fill="none" strokeLinecap="round" />
+        <circle cx="154" cy="44" r="7" fill="#ee6352" stroke="#2e2440" strokeWidth="3" />
+      </g>
+
+      {/* resting arm */}
+      <path d="M40 98 Q 24 106 22 118" stroke="#2e2440" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <circle cx="22" cy="120" r="6.5" fill="#ee6352" stroke="#2e2440" strokeWidth="3" />
+
+      {/* legs + feet */}
+      <path d="M72 130 L 70 143" stroke="#2e2440" strokeWidth="5" strokeLinecap="round" />
+      <path d="M104 130 L 106 143" stroke="#2e2440" strokeWidth="5" strokeLinecap="round" />
+      <ellipse cx="68" cy="146" rx="9" ry="5" fill="#6d4fad" stroke="#2e2440" strokeWidth="3" />
+      <ellipse cx="108" cy="146" rx="9" ry="5" fill="#6d4fad" stroke="#2e2440" strokeWidth="3" />
+
+      {/* clapper top bar, mid-clap */}
+      <g transform="rotate(-14 38 63)">
+        <rect x="36" y="42" width="104" height="21" rx="7" fill="#6d4fad" stroke="#2e2440" strokeWidth="3" />
+        <g clipPath="url(#mascot-clap)">
+          <path d="M56 42 h17 l-9 21 h-17 Z" fill="#fffdf8" />
+          <path d="M88 42 h17 l-9 21 h-17 Z" fill="#fffdf8" />
+          <path d="M120 42 h17 l-9 21 h-17 Z" fill="#fffdf8" />
+        </g>
+        <rect x="36" y="42" width="104" height="21" rx="7" fill="none" stroke="#2e2440" strokeWidth="3" />
+      </g>
+
+      {/* body */}
+      <rect x="36" y="63" width="104" height="66" rx="13" fill="#0e7c6b" stroke="#2e2440" strokeWidth="3" />
+
+      {/* face */}
+      <circle cx="70" cy="90" r="6.5" fill="#fffdf8" />
+      <circle cx="71.5" cy="90.5" r="3" fill="#2e2440" />
+      <circle cx="104" cy="90" r="6.5" fill="#fffdf8" />
+      <circle cx="105.5" cy="90.5" r="3" fill="#2e2440" />
+      <path d="M76 104 Q 87 114 98 104" stroke="#fffdf8" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+      <circle cx="55" cy="101" r="5" fill="#e0619e" opacity="0.55" />
+      <circle cx="119" cy="101" r="5" fill="#e0619e" opacity="0.55" />
+    </svg>
+  );
+}
+
 // ---- Tile & TileGrid ----
 
 function Tile({ name, url, image }) {
@@ -215,16 +274,12 @@ async function exportStoryboardPng({ nodes, edges }) {
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
 
-  // Warm gradient background
-  const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, '#1e1830');
-  grad.addColorStop(0.5, '#2c2442');
-  grad.addColorStop(1, '#1e1830');
-  ctx.fillStyle = grad;
+  // Paper background
+  ctx.fillStyle = '#f6f2ea';
   ctx.fillRect(0, 0, w, h);
 
-  // Warm dot grid
-  ctx.fillStyle = 'rgba(255, 217, 61, 0.09)';
+  // Teal dot grid
+  ctx.fillStyle = 'rgba(14, 124, 107, 0.2)';
   const dot = 28;
   const startX = Math.ceil(minX / dot) * dot - minX;
   const startY = Math.ceil(minY / dot) * dot - minY;
@@ -244,7 +299,7 @@ async function exportStoryboardPng({ nodes, edges }) {
     const to = nodeMap[edge.toId];
     if (!from || !to) continue;
     const { sx, sy, cx1, cy1, cx2, cy2, tx, ty, midX, midY } = bezierParts(from, to);
-    ctx.strokeStyle = 'rgba(255, 217, 61, 0.8)';
+    ctx.strokeStyle = 'rgba(109, 79, 173, 0.8)';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -257,7 +312,7 @@ async function exportStoryboardPng({ nodes, edges }) {
     ctx.save();
     ctx.translate(tx - minX, ty - minY);
     ctx.rotate(ang);
-    ctx.fillStyle = 'rgba(255, 217, 61, 0.95)';
+    ctx.fillStyle = '#6d4fad';
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(-ah, -ah * 0.55);
@@ -267,20 +322,20 @@ async function exportStoryboardPng({ nodes, edges }) {
     ctx.restore();
     // edge pill label
     const labelText = edge.label || 'cut';
-    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    ctx.font = '700 11px Karla, system-ui, sans-serif';
     const tw = ctx.measureText(labelText).width;
     const lw = tw + 18;
     const lh = 20;
     const lx = midX - minX - lw / 2;
     const ly = midY - minY - lh / 2;
-    ctx.fillStyle = 'rgba(26, 21, 48, 0.95)';
+    ctx.fillStyle = '#fffdf8';
     roundRectPath(ctx, lx, ly, lw, lh, 10);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 217, 61, 0.5)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#ee6352';
+    ctx.lineWidth = 1.5;
     roundRectPath(ctx, lx, ly, lw, lh, 10);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 217, 61, 0.95)';
+    ctx.fillStyle = '#d94b3a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(labelText, lx + lw / 2, ly + lh / 2 + 0.5);
@@ -292,30 +347,29 @@ async function exportStoryboardPng({ nodes, edges }) {
   for (const n of nodes) {
     const x = n.x - minX;
     const y = n.y - minY;
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = 'rgba(255, 248, 230, 0.07)';
-    roundRectPath(ctx, x, y, NODE_W, NODE_H, 12);
+    // offset "paper cutout" shadow
+    ctx.fillStyle = 'rgba(14, 124, 107, 0.22)';
+    roundRectPath(ctx, x + 3, y + 4, NODE_W, NODE_H, 10);
     ctx.fill();
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(255, 217, 61, 0.4)';
+    ctx.fillStyle = '#fffdf8';
+    roundRectPath(ctx, x, y, NODE_W, NODE_H, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#2e2440';
     ctx.lineWidth = 1.5;
-    roundRectPath(ctx, x, y, NODE_W, NODE_H, 12);
+    roundRectPath(ctx, x, y, NODE_W, NODE_H, 10);
     ctx.stroke();
     // text
-    ctx.fillStyle = 'rgba(255, 248, 230, 0.94)';
-    ctx.font = '500 13px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#2e2440';
+    ctx.font = '500 13px Karla, system-ui, sans-serif';
     const lines = wrapTextLines(ctx, n.label || 'Untitled clip', NODE_W - 28, 4);
     lines.forEach((ln, i) => ctx.fillText(ln, x + 14, y + 22 + i * 17));
     // ports
     for (const px of [x, x + NODE_W]) {
-      ctx.fillStyle = '#1a1530';
+      ctx.fillStyle = '#f6f2ea';
       ctx.beginPath();
       ctx.arc(px, y + NODE_H / 2, 5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 217, 61, 0.8)';
+      ctx.strokeStyle = '#0e7c6b';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(px, y + NODE_H / 2, 5, 0, Math.PI * 2);
@@ -324,8 +378,8 @@ async function exportStoryboardPng({ nodes, edges }) {
   }
 
   // signature
-  ctx.fillStyle = 'rgba(255, 217, 61, 0.35)';
-  ctx.font = '500 11px Inter, system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(46, 36, 64, 0.4)';
+  ctx.font = 'italic 500 11px Fraunces, Georgia, serif';
   ctx.fillText('Editing Launchpad · Storyboard', 16, h - 16);
 
   const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
@@ -554,7 +608,7 @@ function StoryboardView() {
         >
           <defs>
             <marker id="sb-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-              <polygon points="0 0, 8 3, 0 6" fill="rgba(255, 217, 61, 0.95)" />
+              <polygon points="0 0, 8 3, 0 6" fill="#6d4fad" />
             </marker>
           </defs>
 
@@ -565,7 +619,7 @@ function StoryboardView() {
             const { d } = bezierParts(from, to);
             return (
               <g key={edge.id}>
-                <path d={d} stroke="rgba(255, 217, 61, 0.8)" strokeWidth="2" fill="none" markerEnd="url(#sb-arrow)" />
+                <path d={d} stroke="rgba(109, 79, 173, 0.75)" strokeWidth="2" fill="none" markerEnd="url(#sb-arrow)" />
                 {/* Wide invisible hit area for click-to-delete */}
                 <path
                   d={d}
@@ -582,7 +636,7 @@ function StoryboardView() {
           {tempPath && (
             <path
               d={tempPath}
-              stroke="rgba(255, 217, 61, 0.7)"
+              stroke="rgba(109, 79, 173, 0.6)"
               strokeWidth="2"
               strokeDasharray="6 4"
               fill="none"
@@ -817,8 +871,9 @@ function App() {
       {activeTab === 'launchpad' ? (
         <>
           <header className="launchpad-header">
-            <h1>Editing Launchpad</h1>
-            <p>Your tools, one click away</p>
+            <Mascot />
+            <h1>Editing <em>Launchpad</em></h1>
+            <p>Every tool for the cut, one click away</p>
           </header>
           <TileGrid tiles={TILES} />
           <button id="openNotepadBtn" type="button" onClick={() => setIsOpen(true)}>Open Notepad</button>

@@ -3,7 +3,11 @@
     "allow": [
       "Bash(dir \"C:\\\\Users\\\\xmart\\\\Code\\\\Editing Launchpad\" /b /a)",
       "Bash(git merge *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Skill(run)",
+      "Bash(chromium-cli --session redesign)",
+      "Bash(npx --no-install playwright --version)",
+      "Bash(npm ls *)"
     ]
   }
 }
